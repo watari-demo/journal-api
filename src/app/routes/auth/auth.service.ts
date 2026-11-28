@@ -95,7 +95,10 @@ export const login = async (userPayload: any) => {
 
   const user = await prisma.user.findFirst({
     where: {
-      email: { equals: email, mode: 'insensitive' },
+      email: {
+        equals: email,
+        mode: 'insensitive',
+      },
     },
     select: {
       id: true,
