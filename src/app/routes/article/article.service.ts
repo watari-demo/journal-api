@@ -468,7 +468,31 @@ export const addComment = async (body: string, slug: string, id: number) => {
     },
   });
 
-  const comment = await prisma.comment.create({
+  // Guard against a double submit: reuse an identical comment the same author just posted.
+  const recentDuplicate = article
+    ? await prisma.comment.findFirst({
+        where: {
+          body,
+          article: { id: article.id },
+          author: { id },
+          createdAt: { gte: new Date(Date.now() - 5000) },
+        },
+        include: {
+          author: {
+            select: {
+              username: true,
+              bio: true,
+              image: true,
+              followedBy: true,
+            },
+          },
+        },
+      })
+    : null;
+
+  const comment =
+    recentDuplicate ||
+    (await prisma.comment.create({
     data: {
       body,
       article: {
@@ -492,7 +516,7 @@ export const addComment = async (body: string, slug: string, id: number) => {
         },
       },
     },
-  });
+  }));
 
   return {
     id: comment.id,
